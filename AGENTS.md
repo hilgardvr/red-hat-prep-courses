@@ -4,9 +4,11 @@ This is the maintainer-facing source of truth for the **RHCSA Field Guide**. It 
 
 Update this file whenever a milestone lands, a decision changes, or a module is completed.
 
+**Commit policy: do not commit or push unless the maintainer explicitly asks for it.** Make the change, run the validation, then show the diff and stop. A previous agent committed and pushed a feature branch's worth of work on its own initiative; the maintainer does not want that repeated. "Make it so" is permission to edit files, not permission to commit.
+
 | | |
 |---|---|
-| **Last updated** | 2026-11-12 |
+| **Last updated** | 2026-11-13 |
 | **Current milestone** | M5 — opt-in funnel shipped: `/subscribe/`, `/privacy/`, three CTAs, the GoatCounter hook, and the WeasyPrint PDF pipeline |
 | **Next milestone** | Connect the email provider and analytics, choose the domain, then build the paid exam pack |
 | **Active branch** | `main` |
@@ -734,8 +736,9 @@ Remaining to make it live, in order:
 2. Run `git status` and `git log --oneline -5`.
 3. Run `mkdocs build --strict` and the shell syntax checks.
 4. Read the current module's theory and checker before editing.
-5. Make the change, update nav and status tables, validate, then commit.
-6. If the change affects the curriculum or a decision, update this file in the same commit.
+5. Make the change, update nav and status tables, and validate.
+6. Show the diff and stop. Commit and push only when the maintainer asks — the commit policy at the top of this file is not optional.
+7. If the change affects the curriculum or a decision, update this file in the same working tree so the diff shows both.
 
 ---
 
