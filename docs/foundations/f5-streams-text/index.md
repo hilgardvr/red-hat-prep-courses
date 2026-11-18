@@ -260,6 +260,19 @@ Notes that save time:
 - Prefer `-F` when the pattern is a literal string; it avoids surprises with `.`, `[`, and `*`.
 - Regex engines are greedy by default: `.*` takes as much as it can.
 
+### Grouping and alternation
+
+A **group** bundles part of a pattern into one unit. Write it `\(...\)` in basic `grep` and `(...)` with `grep -E`. Without `-E`, parentheses and `|` are ordinary characters that match themselves.
+
+A group is what gives `|` something to choose between. The alternation operator selects one of the alternatives it sits between, and the group decides where that choice begins and ends:
+
+- `grep -E '^(root|labuser):'` matches a line that starts with `root:` or with `labuser:`. The group makes the `^` anchor apply to both names.
+- `grep '^root\|labuser:'`, with no group, is a different pattern: "starts with `root`" **or** "contains `labuser:` anywhere". The alternation splits the whole pattern, not just the two names.
+
+A group also gives a quantifier something to repeat. In `(\.[0-9]{1,3}){3}` the group is "a literal dot followed by one to three digits", and `{3}` repeats that whole unit three times — the tail of an IPv4 address. Without the parentheses, `{3}` would repeat only the `[0-9]` class, which matches three digits rather than three dotted octets.
+
+Grouping changes only how the pattern is read; it adds nothing to the output. `grep -o` still prints the whole matching text, not just the part inside the parentheses.
+
 `sed` and `awk` go further, and R4 uses them for scripting. You do not need them to filter a log.
 
 ## Lab: filter real system data
