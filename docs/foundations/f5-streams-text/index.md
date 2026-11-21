@@ -159,6 +159,24 @@ Rules that prevent confusion:
 - **The pipeline's exit status is the last command's status**, unless `set -o pipefail` is set. That matters in scripts (R4).
 - **A pipeline can hang** if the left command waits for input that never ends. `tail -f` is the classic case; ++ctrl+c++ stops it.
 
+### Which stage of a pipe failed?
+
+After a pipeline, `$?` belongs to the **last** command, not to the whole line:
+
+```bash
+grep '^nosuchuser' /etc/passwd | head -1
+echo $?
+```
+
+Nothing is printed, and the status is `0`, because `head` succeeded. Bash stores every stage's status in `PIPESTATUS`, so you can ask about one stage directly:
+
+```bash
+grep '^nosuchuser' /etc/passwd | head -1
+echo "${PIPESTATUS[0]}"
+```
+
+That prints `1`: `grep` found no match, even though the pipeline as a whole reported success. Read the array immediately — running any other command, `echo` included, replaces it. `st=("${PIPESTATUS[@]}")` copies it if you need it later. `PIPESTATUS` is bash-only, and in a script `set -o pipefail` is usually the simpler tool: the pipeline then returns the status of the last failing stage (R4).
+
 ## The filter toolbox
 
 These commands read stdin, or files named as arguments, and write a transformed result to stdout.
@@ -396,6 +414,7 @@ rm -rf ~/f5
 | `cmd > file` where `file` is also an input | The file is truncated before the command reads it | Write to a temporary file, then `mv` |
 | `cmd 2>&1 > file` | stderr still goes to the terminal | Use `> file 2>&1` or `&>` |
 | `stderr` disappears into a pipe | Only stdout is piped | Add `2>&1` before the pipe |
+| Reading `"${PIPESTATUS[@]}"` after another command | The array describes that command, not the pipe | Capture it in the next command, or use `set -o pipefail` |
 | `grep` with an unanchored pattern | Matches substrings you did not want | Anchor with `^` and `$`, or use `-w` |
 | Unescaped `.` in a pattern | Matches any character, including the separator | Escape it, or use `-F` |
 | `sort` without `uniq` | Duplicate lines are counted separately | Sort, then pipe to `uniq -c` |
@@ -469,7 +488,7 @@ Why does `cut -d: -f7 /etc/passwd | uniq -c` give a misleading count, while addi
 A pipeline `grep pattern file | head -1` prints nothing. How do you find out whether `grep` failed or simply found no match?
 
 ??? question "Answer"
-    Check `${PIPESTATUS[0]}` in bash (or run the commands separately). The pipeline's `$?` reflects `head`, which succeeds even when `grep` finds nothing. In scripts, `set -o pipefail` makes the pipeline fail if any command fails.
+    Read `${PIPESTATUS[0]}` in bash, or run the commands separately. See [Which stage of a pipe failed?](#which-stage-of-a-pipe-failed) for why `$?` alone cannot tell you. In scripts, `set -o pipefail` makes the pipeline fail if any stage fails.
 
 ## Next
 
