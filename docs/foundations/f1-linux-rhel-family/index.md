@@ -147,7 +147,7 @@ Two distinctions are worth remembering:
 - **CentOS Stream is upstream of RHEL.** It is where changes are developed and tested before they land in a RHEL minor release. It is not a RHEL rebuild.
 - **AlmaLinux and Rocky Linux are downstream rebuilds.** They take the RHEL source code and build their own distribution from it. They aim to be binary-compatible, but they are separate products with their own names, infrastructure, and support.
 
-That is why the course can use AlmaLinux for practice while still preparing you for a RHEL exam. The administration model is the same: `systemd`, SELinux, firewalld, DNF, NetworkManager, LVM, and the same filesystem layout.
+That is why the course can use AlmaLinux for practice while still preparing you for a RHEL exam. The administration model is the same: `systemd`, SELinux (the kernel's mandatory access-control layer), firewalld, DNF, NetworkManager, LVM, and the same filesystem layout.
 
 ### Major and minor versions
 

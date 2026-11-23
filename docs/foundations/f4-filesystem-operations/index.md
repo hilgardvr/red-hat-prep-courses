@@ -226,13 +226,13 @@ cp -a docs archive/docs-backup
 | Option | Effect |
 |---|---|
 | `-r` / `-R` | Recurse into directories |
-| `-a` | Archive mode: recursive plus preserve mode, ownership, timestamps, links, and SELinux context |
+| `-a` | Archive mode: recursive plus preserve mode, ownership, timestamps, links, and the SELinux security label |
 | `-p` | Preserve mode, ownership, and timestamps, without recursion |
 | `-i` | Prompt before overwriting |
 | `-v` | Show what is being copied |
 | `-n` | Never overwrite an existing file |
 
-`cp -a` is the right choice when duplicating configuration or web content, because it preserves both permissions and SELinux labels (F8 explains why losing the label breaks a service).
+`cp -a` is the right choice when duplicating configuration or web content, because it preserves both permissions and the SELinux label. A confined service — a web server, for example — checks a file's label before it reads it, so a copy that loses the label is refused even though its mode bits are correct.
 
 `cp file dir/` and `cp file dir` differ if `dir` does not exist: the first fails, the second creates a file named `dir`. When the destination is ambiguous, be explicit.
 
@@ -248,7 +248,7 @@ mv archive/a-copy.txt archive/a-old.txt
 
 `mv` does two different things depending on the destination:
 
-- **Same filesystem:** it renames the directory entry. The inode, content, permissions, and SELinux context are unchanged. This is fast and atomic.
+- **Same filesystem:** it renames the directory entry. The inode, content, permissions, and SELinux label are unchanged. This is fast and atomic.
 - **Different filesystem:** it copies the content and deletes the source. The result gets a new inode, and some attributes depend on the copy implementation.
 
 That distinction matters on the exam. Moving a file into a directory does not always give it the label the service expects (F8 and R10).

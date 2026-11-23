@@ -123,7 +123,7 @@ Read the long listing from F4 again:
 | 2–4 | Owner: `rw-` |
 | 5–7 | Group: `r--` |
 | 8–10 | Other: `r--` |
-| 11 | `.` means an SELinux context is present (F8) |
+| 11 | `.` means the file carries an SELinux security label |
 
 ### Octal notation
 
@@ -220,29 +220,61 @@ ls -l notes.txt
 sudo install -o labuser -g labuser -m 640 /dev/null /srv/f6-owned.txt
 ```
 
-### Special bits, briefly
+### Special bits
 
-The fourth octal digit and three extra letters cover special cases:
+Three more bits sit above the ordinary nine. They are the fourth octal digit, and each changes either who a program runs as or what a directory permits:
 
-| Bit | Octal | Effect | Example |
+| Bit | Octal | Set on | Effect |
 |---|---|---|---|
-| setuid | 4000 | Run as the file's owner | `/usr/bin/passwd` |
-| setgid | 2000 | Run as the file's group; on a directory, new files inherit the group | shared project directories |
-| sticky | 1000 | Only the owner may delete entries in the directory | `/tmp` |
+| setuid | 4000 | a program | runs with the file owner's **effective UID** |
+| setgid | 2000 | a program | runs with the file's group |
+| setgid | 2000 | a directory | new entries inherit the directory's group |
+| sticky | 1000 | a directory | only the file's owner, the directory's owner, or root may delete or rename an entry |
 
-They appear in `ls -l` as `s`, `S`, `t`, or `T` in place of the execute bit:
+They appear in `ls -l` in place of the execute bit. Three files show all three cases at once:
 
 ```bash
-ls -l /usr/bin/passwd
+ls -l /usr/bin/passwd /etc/shadow
 ls -ld /tmp
 ```
 
 ```text { .no-copy }
 -rwsr-xr-x. 1 root root ... /usr/bin/passwd
+----------. 1 root root ... /etc/shadow
 drwxrwxrwt. 1 root root ... /tmp
 ```
 
-The lowercase `s` and `t` mean the execute bit is also set; uppercase means it is not. The current exam objectives include basic special-permission awareness, but do not turn setuid into a habit. R2 covers the exam's user and group tasks, and R10 covers the security side.
+Lowercase `s` and `t` mean the special bit is set **and** the execute bit is on. Uppercase `S` and `T` mean the special bit is set without execute, which is almost always a mistake.
+
+#### Why `passwd` works when `/etc/shadow` is mode 000
+
+`/etc/shadow` is mode `000`, owned by `root`. Root bypasses the permission check, so the mode exists to exclude everyone else: run `cat /etc/shadow` as `labuser` and it fails.
+
+`/usr/bin/passwd` is the deliberate exception. The `s` in `rwsr-xr-x` is setuid, and it changes who the program runs as.
+
+Every process carries two identities:
+
+- the **real UID** — the user who started it;
+- the **effective UID** — what the kernel actually checks when deciding whether an open, read, or write is allowed.
+
+For an ordinary program the two are the same. For a setuid program, the kernel sets the effective UID to the **file's owner** and leaves the real UID alone. So when `labuser` runs `passwd`, the process keeps `labuser` as its real UID and gains root as its effective UID, and root is what `/etc/shadow`'s mode `000` asks for.
+
+That authority is bounded by the program's own code. `passwd` changes the password of the user who invoked it and nothing else; it has no path to becoming a general root shell. A bug in a setuid program is therefore a root bug, which is why production systems audit them — and why "make my script setuid" solves nothing:
+
+- **Linux ignores setuid on scripts.** The bit is silently dropped, so `chmod u+s script.sh` grants nothing at all.
+- **A setuid binary that anyone can edit is a root hole.** Only root may write to such a file, and that is the point.
+
+#### The sticky bit
+
+`/tmp` is mode `1777`: world-writable, so any user can create a file there, with the sticky bit set, so no user can delete or rename anyone else's. The restriction is narrow — it covers **delete and rename**, not read or write — and it exempts the file's owner, the directory's owner, and root.
+
+#### Setgid
+
+On a program, setgid swaps the effective group the same way setuid swaps the effective UID. On a directory it does something different and more useful: new files and subdirectories inherit the directory's group, so a shared project directory stays in one group without every author running `chgrp`.
+
+Set-GID collaboration directories were an EX200 v9 objective and were **removed for v10**. Understand the mechanism; do not expect a task on it.
+
+Special bits are awareness material here. The v10 objectives list only "list, set, and change standard ugo/rwx permissions", so treat setuid as something to recognise and explain rather than something to deploy. R2 covers the exam's user and group tasks, and R10 covers the security side.
 
 ### Why "permission denied" happens
 
@@ -251,10 +283,9 @@ Work through this checklist in order. Usually the answer is in the first three l
 1. **Who are you?** `id` confirms your UID and groups.
 2. **What are the bits?** `ls -l` shows mode, owner, and group.
 3. **Can you traverse the path?** `namei -l /path/to/file` prints the permissions of every component.
-4. **Is an ACL involved?** `getfacl file` shows extra entries.
-5. **Is SELinux involved?** `ls -Z` and the journal (F8). SELinux denials look like ordinary permission errors.
-6. **Is the filesystem read-only?** `findmnt -no OPTIONS /mountpoint` for `ro`.
-7. **Is the file immutable?** `lsattr file` shows `i`; only root can set or clear it.
+4. **Is a second layer refusing it?** SELinux labels and read-only mounts can deny what the bits allow. F8 covers labels; the next two lines cover the mount and the file's attributes.
+5. **Is the filesystem read-only?** `findmnt -no OPTIONS /mountpoint` for `ro`.
+6. **Is the file immutable?** `lsattr file` shows `i`; only root can set or clear it.
 
 `namei` is the tool most people do not know and should:
 
@@ -409,13 +440,16 @@ cd ..
 ### 7. Look at the special bits
 
 ```bash
-ls -l /usr/bin/passwd
-ls -ld /tmp
+ls -l /usr/bin/passwd /etc/shadow
+cat /etc/shadow
 ```
 
-`passwd` is setuid root, which is how an ordinary user can update `/etc/shadow`. `/tmp` is sticky, which is why users cannot delete each other's files there even though the directory is world-writable. Try it if you like:
+The second command fails with `Permission denied`, and the first shows why: `/etc/shadow` is mode `000`, while `passwd` is setuid, so it runs with root's effective UID and can write a file that `labuser` cannot even read.
+
+`/tmp` is sticky, which is why users cannot delete each other's files there even though the directory is world-writable. Try it if you like:
 
 ```bash
+ls -ld /tmp
 touch /tmp/labuser-file
 sudo -u vagrant rm -f /tmp/labuser-file
 ```
@@ -441,7 +475,8 @@ chmod 700 /home/labuser
 | Expecting `w` alone to let you create files | Creation needs `w` and `x` on the directory | Set at least `wx` |
 | Changing the umask for one user and expecting system-wide effect | Umask is per process and per login | Set it in the right profile or unit file |
 | `chown` as a normal user | Operation not permitted | Use `sudo`; R2 covers delegation |
-| Confusing SELinux with permissions | `ls -l` looks correct but access fails | Check `ls -Z` and the audit log (F8) |
+| Expecting `chmod u+s` on a script to grant root | The kernel ignores setuid on interpreted files | Use `sudo` or a service; never ship a setuid script |
+| SELinux denies what the bits allow | `ls -l` looks correct, yet the service is refused | Not a `chmod` problem: SELinux checks a file's security label. F8 explains it; R10 covers the fix |
 | Assuming group changes apply immediately | Existing sessions keep old group membership | Log out and back in, or use `newgrp` |
 
 ## Self-check
@@ -492,10 +527,10 @@ A file is owned by `root:labuser` with mode `0640`. `labuser` is in group `labus
 
 ### 7. Special bits
 
-Why can an ordinary user run `passwd` and update `/etc/shadow`, which they cannot write?
+Why does `/etc/shadow`'s mode `000` stop `labuser` but not `passwd`?
 
 ??? question "Answer"
-    `/usr/bin/passwd` is setuid root. When it runs, the process has root's effective UID and can write the shadow file, but only through the logic the program implements.
+    The mode stops everyone except root. `passwd` is setuid root, so the process's effective UID is root while the real UID stays `labuser`'s; `labuser`'s own shell has no such grant.
 
 ### 8. Sticky bit
 
