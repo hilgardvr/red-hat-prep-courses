@@ -35,6 +35,7 @@ Before you run anything, decide: which interface reaches `node2`, and which one 
 ```bash
 ip -br a
 ip route
+nmcli device status
 hostnamectl
 ```
 
@@ -45,17 +46,23 @@ eth1             UP             10.10.10.10/24
 default via 192.168.121.1 dev eth0 proto dhcp src 192.168.121.129 metric 100
 10.10.10.0/24 dev eth1 proto kernel scope link src 10.10.10.10 metric 101
 192.168.121.0/24 dev eth0 proto kernel scope link src 192.168.121.129 metric 100
+DEVICE  TYPE      STATE                   CONNECTION
+eth0    ethernet  connected               Wired connection 1
+eth1    ethernet  connected               lab-private
+lo      loopback  connected (externally)  lo
      Static hostname: server
     Operating System: AlmaLinux 10.2 (Lavender Lion)
               Kernel: Linux 6.12.0-211.74.2.el10_2.x86_64
         Architecture: x86-64
 ```
 
-Two interfaces, two jobs. `eth0` is the management NIC: it gets `192.168.121.129` by DHCP and owns the **default route**, which is where traffic for anything outside the local networks goes. `eth1` is the private lab network, configured by the `lab-private` profile with `10.10.10.10/24` and no gateway.
+Two interfaces, two jobs. `eth0` is the management NIC: it gets `192.168.121.129` by DHCP and owns the **default route** (`default via 192.168.121.1 dev eth0`), which is where traffic for anything outside the local networks goes. `eth1` carries `10.10.10.10/24` and is owned by the `lab-private` profile. Its only route is `scope link`, with no `via`, so it has no gateway.
 
 `node2` is at `10.10.10.11`, so it is reached through `eth1` without touching the default route. That is the whole point of a second network: lab traffic stays local, and nothing about the lab depends on the host's network.
 
 Interface names are not always `eth0` and `eth1`. Modern RHEL-family systems use predictable names such as `ens3` or `enp1s0`; the lab uses virtio devices, so `eth0` and `eth1` are typical here.
+
+`nmcli device status` answers a different question from `ip`: which profile owns each device. A device can be `disconnected` while an address still exists, which is why the two commands do not always agree.
 
 ### Exercise 2 — Decode the prefix
 
@@ -94,7 +101,6 @@ getent hosts node2
 cat /etc/hosts
 cat /etc/resolv.conf
 nmcli -f ipv4.method,ipv4.addresses,ipv4.dns,ipv4.never-default connection show lab-private
-nmcli device status
 ```
 
 ```text { .no-copy }
@@ -110,10 +116,6 @@ ipv4.method:                            manual
 ipv4.addresses:                         10.10.10.10/24
 ipv4.dns:                               --
 ipv4.never-default:                     yes
-DEVICE  TYPE      STATE                   CONNECTION
-eth0    ethernet  connected               Wired connection 1
-eth1    ethernet  connected               lab-private
-lo      loopback  connected (externally)  lo
 ```
 
 `getent` follows the order in `/etc/nsswitch.conf`, and `files` comes before `dns`, so the `/etc/hosts` line answers first. The resolver in `/etc/resolv.conf` names `192.168.121.1` — the libvirt NAT gateway — which is for names on the internet, not for `node2`.
@@ -125,9 +127,7 @@ lo      loopback  connected (externally)  lo
 | `/etc/hosts` | Static local name overrides | `10.10.10.10 server`, `10.10.10.11 node2` |
 | `/etc/resolv.conf` | Resolver configuration | Generated; do not edit by hand |
 
-`/etc/resolv.conf` says so in its first line. Editing it works until the next connection event, then NetworkManager rewrites it. DNS belongs in the connection profile, which is why the `lab-private` output has an `ipv4.dns` field — it is empty here because this network has no resolver of its own. R9 configures one.
-
-`nmcli device status` answers a different question: which profile owns each device. A device can be `disconnected` while an address still exists, which is why `ip` and `nmcli` do not always agree.
+`/etc/resolv.conf` says so in its first line. Editing it works until the next connection event, then NetworkManager rewrites it. DNS belongs in the connection profile, which is why the `lab-private` output has an `ipv4.dns` field — it is empty here because this network has no resolver of its own. R9 configures one. The same output shows `ipv4.never-default: yes`, which is why `ip route` had no `default` line for `eth1`.
 
 ### Exercise 4 — What is listening?
 

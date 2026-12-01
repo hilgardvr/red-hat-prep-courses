@@ -8,7 +8,7 @@ Update this file whenever a milestone lands, a decision changes, or a module is 
 
 | | |
 |---|---|
-| **Last updated** | 2026-11-30 |
+| **Last updated** | 2026-12-01 |
 | **Current milestone** | M5 — opt-in funnel shipped; F8 is the exercise-first pilot for the foundations |
 | **Next milestone** | Connect the email provider and analytics, choose the domain, then build the paid exam pack |
 | **Active branch** | `main` |
@@ -41,7 +41,7 @@ The product is a website built with MkDocs Material and hosted on GitHub Pages. 
 | Site scaffold | **Complete** | MkDocs Material, nav, theme, landing page, reference pages |
 | GitHub Pages workflow | **Validated 2026-11-10** | `.github/workflows/pages.yml` has run and deployed successfully on `main` |
 | Lab kit | **Validated 2026-11-10** | Vagrant 2.3.4 + vagrant-libvirt 0.11.2, two nodes, cross-VM SSH, reboot persistence, `visudo -c` clean on both nodes. A serial console is provisioned on both nodes (`console=tty0 console=ttyS0,115200n8`) with the GRUB menu visible (`GRUB_TIMEOUT=5`, `menu_auto_hide=0`), and `./bin/lab console` attaches to it for R11. Rebuilt from scratch and re-walked on 2026-11-10 against AlmaLinux 10.2 (box `10.2.20260914`); the serial console was re-validated on 2026-11-11. |
-| Foundations F1–F8 | **F1–F7 complete; F8 reworked** | Eight modules under `docs/foundations/`. F1–F7 were walked on 2026-11-10 and keep the theory-first shape. F8 is the exercise-first pilot: ten predict→run→explain exercises, rewritten and walked on 2026-11-30. No automated checkers, by decision. |
+| Foundations F1–F8 | **F1–F7 complete; F8 reworked** | Eight modules under `docs/foundations/`. F1–F7 were walked on 2026-11-10 and keep the theory-first shape. F8 is the exercise-first pilot: ten predict→run→explain exercises, rewritten on 2026-11-30 and re-walked on 2026-12-01. No automated checkers, by decision. |
 | R1 — Essential tools | **Validated** | Theory, 2 guided labs, challenge, quiz, cheat sheet, checker. 66/66 on 2026-11-07 and again on 2026-11-10 after a reboot. |
 | R2 — Users and groups | **Validated 2026-11-10** | Theory, 2 guided labs, challenge, quiz, cheat sheet, checker (27 + 26 + 35 = 88). Walked end to end on a fresh lab, 88/88 after a reboot. |
 | R3 — Software and repositories | **Validated 2026-11-10** | Theory, 2 guided labs, challenge, quiz, cheat sheet, checker (10 + 6 + 17 = 33). Walked end to end on a fresh lab, 33/33 after a reboot. |
@@ -461,7 +461,7 @@ Capstone checks (R12) add these rules:
 | F5 | Streams, redirection, pipes, grep, regex | **Complete; walked 2026-11-10** |
 | F6 | Users, permissions, ownership | **Complete; walked 2026-11-10** |
 | F7 | Processes, systemd, logs | **Complete; walked 2026-11-10** |
-| F8 | Networking and storage foundations; SELinux intro | **Reworked exercise-first; walked 2026-11-30 (pilot)** |
+| F8 | Networking and storage foundations; SELinux intro | **Reworked exercise-first; walked 2026-12-01 (pilot)** |
 
 Foundations modules are lighter than RHCSA modules: short explanations attached to commands you run, a diagram or table where it earns its place, and a self-check. They do not need automated checkers. F8 is the pilot for an exercise-first shape (predict, run, explain); F1–F7 still use the theory-first shape until the pilot is reviewed.
 
@@ -593,7 +593,7 @@ The objective-to-module mapping lives in `docs/reference/objective-coverage.md`.
 
 ### M1 — Foundations F1–F8 — **done**
 
-All eight modules were originally written theory-first: module-meta table, theory with diagrams and tables, one hands-on lab, traps table, and a self-check. F8 was reworked on 2026-11-30 into the pilot for an exercise-first shape: ten small exercises, each asking for a prediction before the command, with the reference tables inline and the self-check trimmed to synthesis. The other seven keep the original shape until the pilot is reviewed. They have no automated checkers, by decision.
+All eight modules were originally written theory-first: module-meta table, theory with diagrams and tables, one hands-on lab, traps table, and a self-check. F8 was reworked on 2026-11-30 into the pilot for an exercise-first shape: ten small exercises, each asking for a prediction before the command, with the reference tables inline and the self-check trimmed to synthesis. It was revised and re-walked on 2026-12-01 so the first exercise's explanation only cites output the learner can see. The other seven keep the original shape until the pilot is reviewed. They have no automated checkers, by decision.
 
 When adding or revising a foundation, repeat the same five steps:
 
