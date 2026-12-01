@@ -8,8 +8,8 @@ Update this file whenever a milestone lands, a decision changes, or a module is 
 
 | | |
 |---|---|
-| **Last updated** | 2026-11-13 |
-| **Current milestone** | M5 — opt-in funnel shipped: `/subscribe/`, `/privacy/`, three CTAs, the GoatCounter hook, and the WeasyPrint PDF pipeline |
+| **Last updated** | 2026-11-30 |
+| **Current milestone** | M5 — opt-in funnel shipped; F8 is the exercise-first pilot for the foundations |
 | **Next milestone** | Connect the email provider and analytics, choose the domain, then build the paid exam pack |
 | **Active branch** | `main` |
 | **Remote** | `git@github.com:hilgardvr/red-hat-prep-courses.git` (SSH) |
@@ -41,7 +41,7 @@ The product is a website built with MkDocs Material and hosted on GitHub Pages. 
 | Site scaffold | **Complete** | MkDocs Material, nav, theme, landing page, reference pages |
 | GitHub Pages workflow | **Validated 2026-11-10** | `.github/workflows/pages.yml` has run and deployed successfully on `main` |
 | Lab kit | **Validated 2026-11-10** | Vagrant 2.3.4 + vagrant-libvirt 0.11.2, two nodes, cross-VM SSH, reboot persistence, `visudo -c` clean on both nodes. A serial console is provisioned on both nodes (`console=tty0 console=ttyS0,115200n8`) with the GRUB menu visible (`GRUB_TIMEOUT=5`, `menu_auto_hide=0`), and `./bin/lab console` attaches to it for R11. Rebuilt from scratch and re-walked on 2026-11-10 against AlmaLinux 10.2 (box `10.2.20260914`); the serial console was re-validated on 2026-11-11. |
-| Foundations F1–F8 | **Complete; walked 2026-11-10** | Eight modules under `docs/foundations/`; every command in F1 and F3–F8 was run on the 2026-11-10 lab. F2 was walked with the lab kit. No automated checkers, by decision. |
+| Foundations F1–F8 | **F1–F7 complete; F8 reworked** | Eight modules under `docs/foundations/`. F1–F7 were walked on 2026-11-10 and keep the theory-first shape. F8 is the exercise-first pilot: ten predict→run→explain exercises, rewritten and walked on 2026-11-30. No automated checkers, by decision. |
 | R1 — Essential tools | **Validated** | Theory, 2 guided labs, challenge, quiz, cheat sheet, checker. 66/66 on 2026-11-07 and again on 2026-11-10 after a reboot. |
 | R2 — Users and groups | **Validated 2026-11-10** | Theory, 2 guided labs, challenge, quiz, cheat sheet, checker (27 + 26 + 35 = 88). Walked end to end on a fresh lab, 88/88 after a reboot. |
 | R3 — Software and repositories | **Validated 2026-11-10** | Theory, 2 guided labs, challenge, quiz, cheat sheet, checker (10 + 6 + 17 = 33). Walked end to end on a fresh lab, 33/33 after a reboot. |
@@ -461,9 +461,9 @@ Capstone checks (R12) add these rules:
 | F5 | Streams, redirection, pipes, grep, regex | **Complete; walked 2026-11-10** |
 | F6 | Users, permissions, ownership | **Complete; walked 2026-11-10** |
 | F7 | Processes, systemd, logs | **Complete; walked 2026-11-10** |
-| F8 | Networking and storage foundations; SELinux intro | **Complete; walked 2026-11-10** |
+| F8 | Networking and storage foundations; SELinux intro | **Reworked exercise-first; walked 2026-11-30 (pilot)** |
 
-Foundations modules are lighter than RHCSA modules: explanation, diagram/table, small commands, and a self-check. They do not need automated checkers.
+Foundations modules are lighter than RHCSA modules: short explanations attached to commands you run, a diagram or table where it earns its place, and a self-check. They do not need automated checkers. F8 is the pilot for an exercise-first shape (predict, run, explain); F1–F7 still use the theory-first shape until the pilot is reviewed.
 
 ### RHCSA modules
 
@@ -576,6 +576,8 @@ The objective-to-module mapping lives in `docs/reference/objective-coverage.md`.
 | R10's rich rule is a source rule, and `--query-port` answers `no` (2026-11-11) | The challenge requires the port to be restricted, so a plain `--add-port` is the failure mode being tested. `--query-port=18443/tcp` returning `no` is the correct state and would read as broken to anyone who has only used `--add-port`; the docs and the cheat sheet say so explicitly. |
 | R10 is the first module that installs its own web server (2026-11-11) | `httpd` and `policycoreutils-python-utils` are module features, not base state, so they stay out of `PACKAGES` and are installed in Lab 1. A learner who left R3's distro repositories disabled must re-enable them, exactly as with R6's `lvm2`, R7's `autofs`, and R8's `at`. |
 | F3 defines its vocabulary before using it (2026-11-11) | The page used `PATH`, variable, glob, alias, builtin, and loop as if a beginner already knew them. It now opens with a short term table that links to the section — or the module — that teaches each one, and defines each term again where it first appears. Loops are the one term with no lesson on the page: `docs/rhcsa/r04-shell-scripting/index.md` owns them, and the `for` loop in the word-splitting example is labelled as an illustration, not a syntax lesson. |
+| F8 is the exercise-first pilot (2026-11-30) | F8 is the last foundation and the widest page (three domains, and the most theory per line), so a bad pattern cannot cascade into F1–F7 and the shape is stress-tested where it is hardest. Each exercise asks for a prediction, runs 1–4 commands, shows the captured result, then explains it; reference tables sit after the exercise that needs them, and the self-check is trimmed to synthesis. The other seven keep the theory-first shape until the pilot is reviewed. |
+| F8 demotes `semanage` and `lsof` to references (2026-11-30) | `semanage` is not installed (`policycoreutils-python-utils` is an R10 feature) and reproducing a deleted-but-open file for `lsof` needs an install plus a background writer. As exercises they would hand a beginner two failures that are not the lesson. `restorecon` is installed and stays behavioural; `semanage`, `setsebool`, and `lsof +L1` are named with their dependency and pointed at R10. |
 | F3's `type` transcripts come from a real interactive shell (2026-11-11) | Aliases load from `/etc/profile.d/colorls.sh` and `colorgrep.sh` only in an interactive shell, so `bash -c` and root's non-interactive `sudo` shell report no `grep` alias and a different `PATH`. The documented output (`grep` aliased, then `/usr/bin/grep`) is from a login shell as `labuser`, which is what the learner sees. Use `type -P` when the question is "where is the file" and `command -v` when it is "what will actually run"; `command -v` prints the alias, not a path. |
 | The lead magnet is the checklist plus one mock exam (2026-11-12) | The free site is already the whole course, so a "free chapter" would be a step down. The checklist is the thing a learner keeps beside them while studying, and one complete exam shows the format without giving away the pack. Both are already public pages; the PDF is the convenience, not the content. |
 | Free versus paid is reading versus practising (2026-11-12) | The course text stays free and ungated, in line with the project's own rule that the free course must be enough to pass. What can be sold later is practice: more mock exams, a workbook, and grading guidance. Nothing that exists today moves behind the list. |
@@ -591,13 +593,13 @@ The objective-to-module mapping lives in `docs/reference/objective-coverage.md`.
 
 ### M1 — Foundations F1–F8 — **done**
 
-All eight modules follow the same pattern: module-meta table, theory with diagrams and tables, one hands-on lab, traps table, and a self-check with hidden answers. They have no automated checkers, by decision.
+All eight modules were originally written theory-first: module-meta table, theory with diagrams and tables, one hands-on lab, traps table, and a self-check. F8 was reworked on 2026-11-30 into the pilot for an exercise-first shape: ten small exercises, each asking for a prediction before the command, with the reference tables inline and the self-check trimmed to synthesis. The other seven keep the original shape until the pilot is reviewed. They have no automated checkers, by decision.
 
 When adding or revising a foundation, repeat the same five steps:
 
 1. Create `docs/foundations/fN-topic/index.md`.
 2. Add it to the `Foundations` nav section in `mkdocs.yml`.
-3. Include a small lab or command walkthrough and a self-check.
+3. Include a small lab or, for an exercise-first module, a sequence of predict→run→explain exercises, plus a self-check.
 4. Link it from `docs/foundations/index.md`, and update the previous module's `## Next` link.
 5. Run `mkdocs build --strict`.
 
